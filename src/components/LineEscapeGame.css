@@ -59,6 +59,17 @@
   cursor: pointer;
 }
 
+.line-escape-game canvas.shake {
+  animation: shake 0.15s ease-in-out;
+}
+
+@keyframes shake {
+  0% { transform: translateX(5px); }
+  33% { transform: translateX(-5px); }
+  66% { transform: translateX(5px); }
+  100% { transform: translateX(0); }
+}
+
 .line-escape-game .status {
   margin-top: 15px;
   font-size: 18px;

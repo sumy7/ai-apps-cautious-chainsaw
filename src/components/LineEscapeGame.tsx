@@ -34,8 +34,19 @@ const DIRECTIONS: Direction[] = [
   { dr: 0, dc: -1 }  // Left
 ];
 
+// Fisher-Yates shuffle algorithm for proper randomization
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 // Helper functions outside component (pure functions)
 function checkPathClear(r: number, c: number, dir: Direction, currentGrid: Grid): boolean {
+  if (currentGrid.length === 0) return true;
   const gridRows = currentGrid.length;
   const gridCols = currentGrid[0]?.length || 0;
   let curr = r + dir.dr;
@@ -49,6 +60,7 @@ function checkPathClear(r: number, c: number, dir: Direction, currentGrid: Grid)
 }
 
 function generateBody(head: Point, tempGrid: Grid, minLen: number, maxLen: number): Point[] | null {
+  if (tempGrid.length === 0) return null;
   const gridRows = tempGrid.length;
   const gridCols = tempGrid[0]?.length || 0;
   const currentPoints = [head];
@@ -85,15 +97,16 @@ function generateBody(head: Point, tempGrid: Grid, minLen: number, maxLen: numbe
 
   if (currentPoints.length < 2) return null;
 
-  return currentPoints.reverse();
+  return [...currentPoints].reverse();
 }
 
 function addLine(id: number, tempGrid: Grid, currentLines: Line[]): boolean {
+  if (tempGrid.length === 0) return false;
   const gridRows = tempGrid.length;
   const gridCols = tempGrid[0]?.length || 0;
   
-  // Random shuffle direction indices
-  const dirIndices = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+  // Proper Fisher-Yates shuffle for direction indices
+  const dirIndices = shuffleArray([0, 1, 2, 3]);
 
   for (const dirIdx of dirIndices) {
     const exitDir = DIRECTIONS[dirIdx];
@@ -277,15 +290,18 @@ function LineEscapeGame() {
     });
   }, [gameState]);
 
-  // Shake canvas effect
+  // Shake canvas effect using CSS animation class
   const shakeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     
-    canvas.style.transform = 'translateX(5px)';
-    setTimeout(() => { canvas.style.transform = 'translateX(-5px)'; }, 50);
-    setTimeout(() => { canvas.style.transform = 'translateX(5px)'; }, 100);
-    setTimeout(() => { canvas.style.transform = 'translateX(0)'; }, 150);
+    canvas.classList.add('shake');
+    // Remove the class after animation completes
+    const handleAnimationEnd = () => {
+      canvas.classList.remove('shake');
+      canvas.removeEventListener('animationend', handleAnimationEnd);
+    };
+    canvas.addEventListener('animationend', handleAnimationEnd);
   }, []);
 
   // Attempt to remove a line
@@ -339,7 +355,7 @@ function LineEscapeGame() {
     const r = Math.floor(y / CELL_SIZE);
 
     if (r >= 0 && r < gridSize.rows && c >= 0 && c < gridSize.cols) {
-      const lineId = grid[r]?.[c];
+      const lineId = grid[r]?.[c] ?? null;
       if (lineId) {
         attemptRemoveLine(lineId);
       }
